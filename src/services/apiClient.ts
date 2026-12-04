@@ -29,11 +29,14 @@ export class SaaSApiError extends Error {
 const STORAGE_KEY_BASE_URL = 'saas_sid_api_base_url';
 const STORAGE_KEY_TENANT_CODE = 'saas_sid_tenant_code';
 
-export const DEFAULT_BASE_URL = 
-  (typeof import.meta !== 'undefined' && (import.meta as unknown as { env?: Record<string, string> }).env?.VITE_API_BASE_URL) || 
+const envBaseUrl = import.meta.env.VITE_API_BASE_URL;
+const envTenantCode = import.meta.env.VITE_DEFAULT_TENANT_CODE;
+
+export const DEFAULT_BASE_URL =
+  (typeof envBaseUrl === 'string' && envBaseUrl.trim().replace(/\/+$/, '')) ||
   'http://192.168.1.99:8000';
-export const DEFAULT_TENANT_CODE = 
-  (typeof import.meta !== 'undefined' && (import.meta as unknown as { env?: Record<string, string> }).env?.VITE_DEFAULT_TENANT_CODE) || 
+export const DEFAULT_TENANT_CODE =
+  (typeof envTenantCode === 'string' && envTenantCode.trim()) ||
   'desa-sukamaju';
 
 export function getApiBaseUrl(): string {
