@@ -1,0 +1,123 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+  
+  body {
+    background-color: #F0F8F5;
+    color: #183D35;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+  }
+}
+
+/* Custom subtle scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #F0F8F5;
+}
+::-webkit-scrollbar-thumb {
+  background: #A5CE58;
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #93B94C;
+}
+
+/* Subtle pattern for hero */
+.hero-pattern {
+  background-image: radial-gradient(rgba(165, 206, 88, 0.12) 1px, transparent 1px),
+                    radial-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+  background-size: 32px 32px;
+  background-position: 0 0, 16px 16px;
+}
+
+/* Glass effect */
+.glass-panel {
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.glass-dark {
+  background: rgba(7, 53, 45, 0.75);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+@keyframes pulseSlow {
+  0%, 100% { transform: scale(1); opacity: 0.2; }
+  50% { transform: scale(1.08); opacity: 0.35; }
+}
+
+.animate-pulse-slow {
+  animation: pulseSlow 8s ease-in-out infinite;
+}
+
+@keyframes floatGentle {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-8px); }
+}
+
+.animate-float {
+  animation: floatGentle 5s ease-in-out infinite;
+}
+
+@keyframes walletIdle3D {
+  0%, 100% {
+    transform: translateY(0px) rotateY(4deg) rotateX(-4deg);
+  }
+  50% {
+    transform: translateY(-12px) rotateY(-4deg) rotateX(-1deg);
+  }
+}
+
+.animate-wallet-idle {
+  animation: walletIdle3D 6s ease-in-out infinite;
+}
+
+/* Custom horizontal scrollbar for pricing carousel */
+.pricing-carousel {
+  scrollbar-width: thin;
+  scrollbar-color: #A5CE58 #F0F8F5;
+  -webkit-overflow-scrolling: touch;
+}
+.pricing-carousel::-webkit-scrollbar {
+  height: 6px;
+}
+.pricing-carousel::-webkit-scrollbar-track {
+  background: #E8F4EE;
+  border-radius: 9999px;
+}
+.pricing-carousel::-webkit-scrollbar-thumb {
+  background: #A5CE58;
+  border-radius: 9999px;
+}
+.pricing-carousel::-webkit-scrollbar-thumb:hover {
+  background: #93B94C;
+}
+
+/* Feature internal vertical scrollbar */
+.custom-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: #CBD5E1 transparent;
+}
+.custom-scrollbar::-webkit-scrollbar {
+  width: 4px;
+}
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: #CBD5E1;
+  border-radius: 4px;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: #94A3B8;
+}
+
