@@ -791,38 +791,63 @@ function resolveVerifiedLoginResponse(
     };
   }
 
+  const ssoEmail = (user?.email || options?.loginEmail || '').trim();
+  const ssoName = (user?.name || tenant?.name || 'Administrator Desa').trim();
+  const ssoTenantCode = String(tenantSubdomain || tenant?.id || user?.tenant_id || 'tenant');
+  const ssoToken = token || `tenant_session_${user?.id || tenant?.id || Date.now()}`;
+
+  const maybeWrapTenantSsoUrl = (targetUrl: string): string => {
+    if (!ssoEmail) return targetUrl;
+    try {
+      const parsed = new URL(targetUrl);
+      const apiOrigin = new URL(baseUrl).origin;
+      const cleanPath = parsed.pathname.replace(/\/+$/, '') || '/';
+      const isAlreadySso = cleanPath === '/sso-login' || parsed.searchParams.has('sig');
+      const isExternalTenantEntry =
+        parsed.origin !== apiOrigin &&
+        (cleanPath === '/' || cleanPath === '/admin' || cleanPath === '/admin/dashboard');
+
+      if (!isAlreadySso && isExternalTenantEntry) {
+        return buildTenantSsoLoginUrl({
+          tenantAppUrl: parsed.origin,
+          token: ssoToken,
+          email: ssoEmail,
+          name: ssoName,
+          tenantCode: ssoTenantCode,
+          remember: Boolean(options?.remember),
+        });
+      }
+    } catch {
+      // ignore invalid URL
+    }
+    return targetUrl;
+  };
+
   // Jika aplikasi tenant lokal/desa (sistem-desa-terpadu) dikonfigurasi via VITE_TENANT_APP_URL,
   // arahkan langsung ke endpoint /sso-login agar otomatis masuk ke Dashboard Admin dalam status sudah login.
   const tenantAppUrl = getTenantAppUrl();
-  if (tenantAppUrl) {
-    const ssoEmail = (user?.email || options?.loginEmail || '').trim();
-    const ssoName = (user?.name || tenant?.name || 'Administrator Desa').trim();
-    const ssoTenantCode = String(tenantSubdomain || tenant?.id || user?.tenant_id || 'tenant');
-    const ssoToken = token || `tenant_session_${user?.id || tenant?.id || Date.now()}`;
+  if (tenantAppUrl && ssoEmail) {
+    const ssoUrl = buildTenantSsoLoginUrl({
+      tenantAppUrl,
+      token: ssoToken,
+      email: ssoEmail,
+      name: ssoName,
+      tenantCode: ssoTenantCode,
+      remember: Boolean(options?.remember),
+    });
 
-    if (ssoEmail) {
-      const ssoUrl = buildTenantSsoLoginUrl({
-        tenantAppUrl,
+    return {
+      allowed: true,
+      role: 'tenant',
+      redirectUrl: ssoUrl,
+      session: {
         token: ssoToken,
-        email: ssoEmail,
-        name: ssoName,
-        tenantCode: ssoTenantCode,
-        remember: Boolean(options?.remember),
-      });
-
-      return {
-        allowed: true,
+        user,
         role: 'tenant',
+        tenant,
         redirectUrl: ssoUrl,
-        session: {
-          token: ssoToken,
-          user,
-          role: 'tenant',
-          tenant,
-          redirectUrl: ssoUrl,
-        },
-      };
-    }
+      },
+    };
   }
 
   // Prioritaskan nilai field "redirect_url" apa adanya jika tersedia dari backend
@@ -835,16 +860,18 @@ function resolveVerifiedLoginResponse(
       };
     }
 
+    const finalRedirectUrl = maybeWrapTenantSsoUrl(directRedirectUrl);
+
     return {
       allowed: true,
       role: 'tenant',
-      redirectUrl: directRedirectUrl,
+      redirectUrl: finalRedirectUrl,
       session: {
-        token,
+        token: ssoToken,
         user,
         role: 'tenant',
         tenant,
-        redirectUrl: directRedirectUrl,
+        redirectUrl: finalRedirectUrl,
       },
     };
   }
@@ -862,11 +889,11 @@ function resolveVerifiedLoginResponse(
     tenant?.subdomain_url ||
     fallbackTenantDomain;
 
-  const redirectUrl = resolveAbsoluteDashboardUrl(tenantCandidateUrl, baseUrl, {
+  const resolvedFallbackUrl = resolveAbsoluteDashboardUrl(tenantCandidateUrl, baseUrl, {
     tenantSubdomainHint: tenantSubdomain,
   });
 
-  if (!redirectUrl) {
+  if (!resolvedFallbackUrl) {
     return {
       allowed: false,
       message: 'URL dashboard tujuan untuk akun desa tidak ditemukan atau tidak valid.',
@@ -874,12 +901,14 @@ function resolveVerifiedLoginResponse(
   }
 
   // Proteksi pemisahan role hanya untuk fallback URL: akun tenant tidak boleh diarahkan ke /admin pusat
-  if (isSuperAdminDashboardPath(redirectUrl, baseUrl)) {
+  if (isSuperAdminDashboardPath(resolvedFallbackUrl, baseUrl)) {
     return {
       allowed: false,
       message: 'Akses ditolak. Akun aparatur desa tidak memiliki hak akses ke dashboard Super Admin.',
     };
   }
+
+  const redirectUrl = maybeWrapTenantSsoUrl(resolvedFallbackUrl);
 
   return {
     allowed: true,
@@ -966,12 +995,24 @@ export function getAuthSession(): AuthSession | null {
       const parsedUser = rawUser ? (JSON.parse(rawUser) as AuthUser) : null;
       const parsedTenant = rawTenant ? (JSON.parse(rawTenant) as AuthTenant) : null;
       const tenantAppUrl = role === 'tenant' ? getTenantAppUrl() : '';
+      let tenantSsoTarget = tenantAppUrl;
+      if (!tenantSsoTarget && role === 'tenant' && redirectUrl) {
+        try {
+          const parsedRedirect = new URL(redirectUrl);
+          if (parsedRedirect.pathname.replace(/\/+$/, '') === '/sso-login') {
+            tenantSsoTarget = parsedRedirect.origin;
+          }
+        } catch {
+          // ignore
+        }
+      }
+
       const normalizedRedirectUrl =
         role === 'super_admin'
           ? buildAdminJwtRedirectUrl(redirectUrl, token)
-          : role === 'tenant' && tenantAppUrl && parsedUser?.email
+          : role === 'tenant' && tenantSsoTarget && parsedUser?.email
             ? buildTenantSsoLoginUrl({
-                tenantAppUrl,
+                tenantAppUrl: tenantSsoTarget,
                 token: token || `tenant_session_${parsedUser.id || 'session'}`,
                 email: parsedUser.email,
                 name: parsedUser.name || parsedTenant?.name || 'Administrator Desa',
