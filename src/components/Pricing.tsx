@@ -252,29 +252,30 @@ export const Pricing: React.FC<PricingProps> = ({ customConfig, onSelectPackage 
         </div>
 
         {/* 1. Pilihan Durasi Langganan */}
-        <div className="flex flex-col items-center justify-center mb-12">
-          <div className="inline-flex p-1.5 bg-white rounded-2xl border border-softGreen shadow-soft">
+        <div className="flex flex-col items-center justify-center mb-10 sm:mb-12">
+          <div className="flex flex-wrap sm:inline-flex items-center justify-center gap-1 p-1.5 bg-white rounded-2xl border border-softGreen shadow-soft max-w-full">
             <button
               onClick={() => setSelectedDuration('12')}
-              className={`relative px-5 sm:px-7 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all duration-200 cursor-pointer flex items-center gap-2 ${
+              className={`relative px-3.5 xs:px-4 sm:px-7 py-2 sm:py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all duration-200 cursor-pointer flex items-center gap-1.5 sm:gap-2 ${
                 selectedDuration === '12'
                   ? 'bg-forest text-lime shadow-md'
                   : 'text-textPrimary hover:text-forest hover:bg-bgMint'
               }`}
             >
               <span>12 Bulan</span>
-              <span className={`text-[10px] px-2 py-0.5 rounded-full font-extrabold ${
+              <span className={`text-[10px] px-1.5 sm:px-2 py-0.5 rounded-full font-extrabold whitespace-nowrap ${
                 selectedDuration === '12' 
                   ? 'bg-lime text-forest' 
                   : 'bg-softGreen text-forest'
               }`}>
-                Paling Hemat s/d 25%
+                <span className="sm:hidden">Hemat 25%</span>
+                <span className="hidden sm:inline">Paling Hemat s/d 25%</span>
               </span>
             </button>
 
             <button
               onClick={() => setSelectedDuration('6')}
-              className={`px-5 sm:px-7 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all duration-200 cursor-pointer ${
+              className={`px-3.5 xs:px-4 sm:px-7 py-2 sm:py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all duration-200 cursor-pointer ${
                 selectedDuration === '6'
                   ? 'bg-forest text-lime shadow-md'
                   : 'text-textPrimary hover:text-forest hover:bg-bgMint'
@@ -285,7 +286,7 @@ export const Pricing: React.FC<PricingProps> = ({ customConfig, onSelectPackage 
 
             <button
               onClick={() => setSelectedDuration('3')}
-              className={`px-5 sm:px-7 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all duration-200 cursor-pointer ${
+              className={`px-3.5 xs:px-4 sm:px-7 py-2 sm:py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all duration-200 cursor-pointer ${
                 selectedDuration === '3'
                   ? 'bg-forest text-lime shadow-md'
                   : 'text-textPrimary hover:text-forest hover:bg-bgMint'
@@ -306,7 +307,7 @@ export const Pricing: React.FC<PricingProps> = ({ customConfig, onSelectPackage 
               type="button"
               onClick={() => handleScroll('left')}
               aria-label="Geser ke kiri"
-              className="absolute -left-3 sm:-left-5 top-1/2 -translate-y-1/2 z-30 w-11 h-11 rounded-full bg-white/95 backdrop-blur-md border border-slate-200 text-forest hover:bg-forest hover:text-lime shadow-xl flex items-center justify-center cursor-pointer transition-all hover:scale-105 active:scale-95 animate-in fade-in duration-200"
+              className="absolute left-1 sm:-left-4 top-1/2 -translate-y-1/2 z-30 w-9 h-9 sm:w-11 sm:h-11 rounded-full bg-white/95 backdrop-blur-md border border-slate-200 text-forest hover:bg-forest hover:text-lime shadow-xl flex items-center justify-center cursor-pointer transition-all hover:scale-105 active:scale-95 animate-in fade-in duration-200"
             >
               <ChevronLeft className="w-5 h-5 stroke-[2.5]" />
             </button>
@@ -318,7 +319,7 @@ export const Pricing: React.FC<PricingProps> = ({ customConfig, onSelectPackage 
               type="button"
               onClick={() => handleScroll('right')}
               aria-label="Geser ke kanan"
-              className="absolute -right-3 sm:-right-5 top-1/2 -translate-y-1/2 z-30 w-11 h-11 rounded-full bg-white/95 backdrop-blur-md border border-slate-200 text-forest hover:bg-forest hover:text-lime shadow-xl flex items-center justify-center cursor-pointer transition-all hover:scale-105 active:scale-95 animate-in fade-in duration-200"
+              className="absolute right-1 sm:-right-4 top-1/2 -translate-y-1/2 z-30 w-9 h-9 sm:w-11 sm:h-11 rounded-full bg-white/95 backdrop-blur-md border border-slate-200 text-forest hover:bg-forest hover:text-lime shadow-xl flex items-center justify-center cursor-pointer transition-all hover:scale-105 active:scale-95 animate-in fade-in duration-200"
             >
               <ChevronRight className="w-5 h-5 stroke-[2.5]" />
             </button>
@@ -355,7 +356,7 @@ export const Pricing: React.FC<PricingProps> = ({ customConfig, onSelectPackage 
                   onClick={() => handleCardClick(pkg)}
                   onMouseEnter={() => setHoveredPackageId(pkg.id)}
                   onMouseLeave={() => setHoveredPackageId(null)}
-                  className={`w-[85vw] sm:w-[320px] md:w-[calc((100%-24px)/2)] lg:w-[calc((100%-72px)/4)] min-w-[270px] shrink-0 snap-start rounded-2xl transition-all duration-300 ease-out flex flex-col justify-between relative overflow-hidden cursor-pointer select-none border-2 h-[610px] min-h-[610px] max-h-[610px] ${
+                  className={`w-[84vw] max-w-[340px] sm:max-w-none sm:w-[320px] md:w-[calc((100%-24px)/2)] lg:w-[calc((100%-48px)/3)] xl:w-[calc((100%-72px)/4)] min-w-[260px] shrink-0 snap-start rounded-2xl transition-all duration-300 ease-out flex flex-col justify-between relative overflow-hidden cursor-pointer select-none border-2 min-h-[560px] sm:h-[610px] sm:min-h-[610px] sm:max-h-[610px] ${
                     isColored
                       ? `${activeStyles.bg} ${activeStyles.border} ${activeStyles.ring} ${activeStyles.shadow} -translate-y-1`
                       : 'bg-white border-slate-200 hover:border-slate-300 shadow-soft'
@@ -588,12 +589,12 @@ export const Pricing: React.FC<PricingProps> = ({ customConfig, onSelectPackage 
 
       {/* Modal Pendaftaran */}
       {modalPackage && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 flex items-start sm:items-center justify-center p-3 sm:p-4 overflow-y-auto">
           <div 
             className="fixed inset-0 bg-forest-dark/70 backdrop-blur-sm"
             onClick={() => setModalPackage(null)}
           />
-          <div className="relative w-full max-w-lg bg-white rounded-2xl shadow-2xl overflow-hidden border border-emerald-100 z-10 animate-in fade-in zoom-in-95 duration-200">
+          <div className="relative w-full max-w-lg bg-white rounded-2xl shadow-2xl overflow-y-auto max-h-[92dvh] my-auto border border-emerald-100 z-10 animate-in fade-in zoom-in-95 duration-200">
             <div className="bg-forest px-6 py-5 text-white flex items-center justify-between">
               <div>
                 <h3 className="font-bold text-base sm:text-lg text-white">

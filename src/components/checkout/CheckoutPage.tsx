@@ -183,7 +183,6 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
         nama_belakang: buyerInfo.lastName || null,
         email: buyerInfo.email,
         kontak: buyerInfo.whatsapp,
-        password: buyerInfo.password,
       });
 
       if (result.success) {
@@ -374,29 +373,29 @@ Instansi tenant dan password akun telah berhasil dikonfigurasi di sistem backend
     <div className="min-h-screen bg-bgMint/40 pb-20">
       {/* Top Header Checkout Bar */}
       <header className="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-xs">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between">
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 min-h-[64px] py-2.5 sm:py-3 flex items-center justify-between gap-2 sm:gap-4">
           {/* Logo & Back button */}
-          <div className="flex items-center gap-3 sm:gap-4">
+          <div className="flex items-center gap-2 sm:gap-3.5 min-w-0">
             <button
               onClick={onBackToHome}
-              className="p-2 sm:px-3 sm:py-2 rounded-xl border border-slate-200 hover:border-forest/40 hover:bg-bgMint/50 text-forest text-xs sm:text-sm font-bold flex items-center gap-2 transition-all cursor-pointer"
+              className="p-2 sm:px-3 sm:py-2 rounded-xl border border-slate-200 hover:border-forest/40 hover:bg-bgMint/50 text-forest text-xs sm:text-sm font-bold flex items-center gap-2 transition-all cursor-pointer shrink-0 whitespace-nowrap"
               title="Kembali ke Beranda"
             >
               <ArrowLeft className="w-4 h-4" />
               <span className="hidden sm:inline">Pilih Paket Lain</span>
             </button>
 
-            <div className="h-6 w-px bg-slate-200 hidden sm:block"></div>
+            <div className="h-6 w-px bg-slate-200 hidden sm:block shrink-0"></div>
 
-            <div className="flex items-center gap-2.5">
-              <div className="w-9 h-9 rounded-xl bg-forest text-lime flex items-center justify-center font-black shadow-xs">
-                <Building className="w-5 h-5" />
+            <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
+              <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-forest text-lime flex items-center justify-center font-black shadow-xs shrink-0">
+                <Building className="w-4 h-4 sm:w-5 sm:h-5" />
               </div>
-              <div>
-                <h1 className="text-sm sm:text-base font-extrabold text-forest tracking-tight leading-tight">
+              <div className="min-w-0">
+                <h1 className="text-xs xs:text-sm sm:text-base font-extrabold text-forest tracking-tight leading-tight truncate">
                   Checkout Langganan SID
                 </h1>
-                <p className="text-[11px] text-textMuted hidden sm:block">
+                <p className="text-[11px] text-textMuted hidden sm:block truncate">
                   Sistem Informasi Desa Terintegrasi
                 </p>
               </div>
@@ -404,21 +403,21 @@ Instansi tenant dan password akun telah berhasil dikonfigurasi di sistem backend
           </div>
 
           {/* Stepper Indicator (5 Tahap: Paket -> Data User -> Konfirmasi -> Buat Password -> Selesai) */}
-          <div className="flex items-center gap-1 sm:gap-1.5 md:gap-2">
+          <div className="flex items-center gap-1 sm:gap-1.5 lg:gap-2 shrink-0">
             {/* Step 1: Paket (Done) */}
             <button
               type="button"
               onClick={onBackToHome}
-              className="flex items-center gap-1 sm:gap-1.5 text-forest font-bold text-xs cursor-pointer hover:opacity-85 transition-opacity"
+              className="flex items-center gap-1 sm:gap-1.5 text-forest font-bold text-xs cursor-pointer hover:opacity-85 transition-opacity shrink-0"
               title="Kembali memilih paket"
             >
               <span className="w-5 h-5 sm:w-6 sm:h-6 rounded-full bg-forest text-lime flex items-center justify-center text-[10px] sm:text-[11px] font-black shrink-0 shadow-2xs">
                 <CheckCircle2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 stroke-[2.5]" />
               </span>
-              <span className="hidden xl:inline">1. Paket</span>
+              <span className="hidden xl:inline whitespace-nowrap">1. Paket</span>
             </button>
 
-            <span className="w-2 sm:w-3.5 md:w-5 h-0.5 bg-lime rounded-full shrink-0"></span>
+            <span className="w-1.5 xs:w-2.5 sm:w-3.5 lg:w-4 h-0.5 bg-lime rounded-full shrink-0"></span>
 
             {/* Step 2: Data User */}
             <button
@@ -426,7 +425,7 @@ Instansi tenant dan password akun telah berhasil dikonfigurasi di sistem backend
               onClick={() => {
                 if (currentStep > 2 && currentStep !== 5) setCurrentStep(2);
               }}
-              className={`flex items-center gap-1 sm:gap-1.5 text-xs ${
+              className={`flex items-center gap-1 sm:gap-1.5 text-xs shrink-0 ${
                 currentStep === 2
                   ? 'text-forest font-extrabold'
                   : currentStep > 2
@@ -447,12 +446,12 @@ Instansi tenant dan password akun telah berhasil dikonfigurasi di sistem backend
                   2
                 </span>
               )}
-              <span className={currentStep === 2 ? 'inline font-extrabold' : 'hidden md:inline'}>
+              <span className={currentStep === 2 ? 'hidden xs:inline font-extrabold whitespace-nowrap' : 'hidden xl:inline whitespace-nowrap'}>
                 2. Data User
               </span>
             </button>
 
-            <span className={`w-2 sm:w-3.5 md:w-5 h-0.5 rounded-full shrink-0 ${currentStep >= 3 ? 'bg-lime' : 'bg-slate-200'}`}></span>
+            <span className={`w-1.5 xs:w-2.5 sm:w-3.5 lg:w-4 h-0.5 rounded-full shrink-0 ${currentStep >= 3 ? 'bg-lime' : 'bg-slate-200'}`}></span>
 
             {/* Step 3: Konfirmasi */}
             <button
@@ -461,7 +460,7 @@ Instansi tenant dan password akun telah berhasil dikonfigurasi di sistem backend
                 if (currentStep > 3 && currentStep !== 5) setCurrentStep(3);
                 else if (currentStep === 2) handleNextToStep3();
               }}
-              className={`flex items-center gap-1 sm:gap-1.5 text-xs ${
+              className={`flex items-center gap-1 sm:gap-1.5 text-xs shrink-0 ${
                 currentStep === 3
                   ? 'text-forest font-extrabold'
                   : currentStep > 3
@@ -482,12 +481,12 @@ Instansi tenant dan password akun telah berhasil dikonfigurasi di sistem backend
                   3
                 </span>
               )}
-              <span className={currentStep === 3 ? 'inline font-extrabold' : 'hidden md:inline'}>
+              <span className={currentStep === 3 ? 'hidden xs:inline font-extrabold whitespace-nowrap' : 'hidden xl:inline whitespace-nowrap'}>
                 3. Konfirmasi
               </span>
             </button>
 
-            <span className={`w-2 sm:w-3.5 md:w-5 h-0.5 rounded-full shrink-0 ${currentStep >= 4 ? 'bg-lime' : 'bg-slate-200'}`}></span>
+            <span className={`w-1.5 xs:w-2.5 sm:w-3.5 lg:w-4 h-0.5 rounded-full shrink-0 ${currentStep >= 4 ? 'bg-lime' : 'bg-slate-200'}`}></span>
 
             {/* Step 4: Buat Password */}
             <button
@@ -495,7 +494,7 @@ Instansi tenant dan password akun telah berhasil dikonfigurasi di sistem backend
               onClick={() => {
                 if (currentStep === 3) handleNextToStep4();
               }}
-              className={`flex items-center gap-1 sm:gap-1.5 text-xs ${
+              className={`flex items-center gap-1 sm:gap-1.5 text-xs shrink-0 ${
                 currentStep === 4
                   ? 'text-forest font-extrabold'
                   : currentStep > 4
@@ -516,15 +515,15 @@ Instansi tenant dan password akun telah berhasil dikonfigurasi di sistem backend
                   4
                 </span>
               )}
-              <span className={currentStep === 4 ? 'inline font-extrabold' : 'hidden md:inline'}>
+              <span className={currentStep === 4 ? 'hidden xs:inline font-extrabold whitespace-nowrap' : 'hidden xl:inline whitespace-nowrap'}>
                 4. Buat Password
               </span>
             </button>
 
-            <span className={`w-2 sm:w-3.5 md:w-5 h-0.5 rounded-full shrink-0 ${currentStep === 5 ? 'bg-lime' : 'bg-slate-200'}`}></span>
+            <span className={`w-1.5 xs:w-2.5 sm:w-3.5 lg:w-4 h-0.5 rounded-full shrink-0 ${currentStep === 5 ? 'bg-lime' : 'bg-slate-200'}`}></span>
 
             {/* Step 5: Selesai */}
-            <div className={`flex items-center gap-1 sm:gap-1.5 text-xs ${
+            <div className={`flex items-center gap-1 sm:gap-1.5 text-xs shrink-0 ${
               currentStep === 5 ? 'text-forest font-extrabold' : 'text-textMuted font-medium'
             }`}>
               <span className={`w-5 h-5 sm:w-6 sm:h-6 rounded-full flex items-center justify-center text-[10px] sm:text-[11px] font-black shrink-0 ${
@@ -534,14 +533,14 @@ Instansi tenant dan password akun telah berhasil dikonfigurasi di sistem backend
               }`}>
                 {currentStep === 5 ? <CheckCircle2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 stroke-[2.5]" /> : '5'}
               </span>
-              <span className={currentStep === 5 ? 'inline font-extrabold' : 'hidden md:inline'}>
+              <span className={currentStep === 5 ? 'hidden xs:inline font-extrabold whitespace-nowrap' : 'hidden xl:inline whitespace-nowrap'}>
                 5. Selesai
               </span>
             </div>
           </div>
 
           {/* WhatsApp Direct Confirmation Badge */}
-          <div className="hidden xl:flex items-center gap-2 text-xs font-bold text-emerald-800 bg-emerald-50 px-3 py-1.5 rounded-full border border-emerald-200">
+          <div className="hidden 2xl:flex items-center gap-2 text-xs font-bold text-emerald-800 bg-emerald-50 px-3 py-1.5 rounded-full border border-emerald-200 shrink-0 whitespace-nowrap">
             <MessageCircle className="w-4 h-4 fill-[#25D366] text-white" />
             <span>Konfirmasi Resmi WhatsApp</span>
           </div>
@@ -549,7 +548,7 @@ Instansi tenant dan password akun telah berhasil dikonfigurasi di sistem backend
       </header>
 
       {/* Main Container */}
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8">
+      <main className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 pt-5 sm:pt-8">
         {/* TAHAP 5: SCREEN SELESAI */}
         {currentStep === 5 && whatsappOrderState && (
           <div className="py-4">
@@ -593,7 +592,7 @@ Instansi tenant dan password akun telah berhasil dikonfigurasi di sistem backend
                 </div>
               </div>
 
-              <div className="flex items-center gap-2 shrink-0">
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
                 <span className="text-[11px] font-bold px-2.5 py-1 bg-bgMint text-forest border border-softGreen rounded-lg">
                   SPJ & LPJ Siap Cetak
                 </span>
@@ -604,9 +603,9 @@ Instansi tenant dan password akun telah berhasil dikonfigurasi di sistem backend
             </div>
 
             {/* 2-Column Responsive Layout */}
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
               {/* Left Column (Span 7) */}
-              <div className="lg:col-span-7 space-y-6">
+              <div className="lg:col-span-7 min-w-0 space-y-6">
                 {currentStep === 2 ? (
                   /* TAHAP 2: Form Data User */
                   <UserDataForm
@@ -656,7 +655,7 @@ Instansi tenant dan password akun telah berhasil dikonfigurasi di sistem backend
               </div>
 
               {/* Right Column (Span 5) - Order Summary & Price Calculation */}
-              <div className="lg:col-span-5">
+              <div className="lg:col-span-5 min-w-0">
                 <OrderSummaryCard
                   pkg={selectedPackage}
                   duration={selectedDuration}

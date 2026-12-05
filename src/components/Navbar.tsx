@@ -52,32 +52,32 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenLogin }) => {
     <header
       className={`fixed top-0 left-0 right-0 z-40 transition-all duration-300 ${
         isScrolled
-          ? 'bg-white/95 backdrop-blur-md shadow-sm border-b border-emerald-100/60 py-3.5'
-          : 'bg-forest/90 backdrop-blur-sm md:bg-transparent py-5 border-b border-white/10 md:border-transparent'
+          ? 'bg-white/95 backdrop-blur-md shadow-sm border-b border-emerald-100/60 py-3 sm:py-3.5'
+          : 'bg-forest/95 backdrop-blur-sm lg:bg-transparent py-3.5 sm:py-4 lg:py-5 border-b border-white/10 lg:border-transparent'
       }`}
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between gap-3">
           {/* Logo & Nama Aplikasi */}
           <a
             href="#beranda"
-            className="flex items-center gap-3 group transition-transform duration-200 hover:scale-[1.01]"
+            className="flex items-center gap-2.5 sm:gap-3 group transition-transform duration-200 hover:scale-[1.01] min-w-0"
           >
             <img 
               src="/images/logo.png" 
               alt="Logo Sistem Informasi Desa" 
-              className="w-10 h-10 rounded-xl object-contain shadow-sm shrink-0"
+              className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl object-contain shadow-sm shrink-0"
             />
-            <div className="flex flex-col">
+            <div className="flex flex-col min-w-0">
               <span
-                className={`font-bold tracking-tight text-lg transition-colors leading-tight ${
+                className={`font-bold tracking-tight text-base sm:text-lg transition-colors leading-tight truncate ${
                   isScrolled ? 'text-forest' : 'text-white'
                 }`}
               >
                 Sistem Informasi Desa
               </span>
               <span
-                className={`text-[11px] font-medium tracking-wider uppercase ${
+                className={`text-[10px] sm:text-[11px] font-medium tracking-wider uppercase truncate ${
                   isScrolled ? 'text-textMuted' : 'text-emerald-200/80'
                 }`}
               >
@@ -87,7 +87,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenLogin }) => {
           </a>
 
           {/* Desktop Navigation Links */}
-          <nav className="hidden md:flex items-center space-x-1 lg:space-x-2">
+          <nav className="hidden lg:flex items-center space-x-1 xl:space-x-2 shrink-0">
             {navItems.map((item) => {
               const isActive = activeSection === item.id;
               return (
@@ -116,7 +116,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenLogin }) => {
           </nav>
 
           {/* Right Action: CTA Buttons (Masuk Aplikasi & Mulai Sekarang) */}
-          <div className="hidden md:flex items-center space-x-2 lg:space-x-3">
+          <div className="hidden lg:flex items-center space-x-2 xl:space-x-3 shrink-0">
             <button
               type="button"
               onClick={onOpenLogin}
@@ -144,8 +144,8 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenLogin }) => {
             </a>
           </div>
 
-          {/* Mobile Hamburger Button */}
-          <div className="flex items-center md:hidden">
+          {/* Mobile & Tablet Hamburger Button */}
+          <div className="flex items-center lg:hidden shrink-0">
             <button
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
               className={`p-2 rounded-xl transition-colors ${
@@ -161,9 +161,9 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenLogin }) => {
         </div>
       </div>
 
-      {/* Mobile Menu Dropdown */}
+      {/* Mobile & Tablet Menu Dropdown */}
       {mobileMenuOpen && (
-        <div className="md:hidden bg-white border-b border-emerald-100 shadow-xl px-4 pt-4 pb-6 mt-3 animate-in slide-in-from-top-2 duration-200">
+        <div className="lg:hidden bg-white border-b border-emerald-100 shadow-xl px-4 sm:px-6 pt-4 pb-6 mt-3 max-h-[calc(100dvh-76px)] overflow-y-auto animate-in slide-in-from-top-2 duration-200">
           <div className="flex flex-col space-y-1">
             {navItems.map((item) => {
               const isActive = activeSection === item.id;

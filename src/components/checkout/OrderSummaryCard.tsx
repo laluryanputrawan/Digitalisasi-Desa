@@ -56,9 +56,9 @@ export const OrderSummaryCard: React.FC<OrderSummaryCardProps> = ({
   };
 
   return (
-    <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-soft sticky top-24">
+    <div className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-6 shadow-soft lg:sticky lg:top-24">
       {/* Header Ringkasan Pesanan */}
-      <div className="pb-4 border-b border-slate-100 flex items-center justify-between">
+      <div className="pb-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
         <div>
           <h3 className="text-lg font-extrabold text-forest">Ringkasan Pesanan</h3>
           <p className="text-xs text-textMuted mt-0.5">Rincian paket & kalkulasi biaya resmi</p>

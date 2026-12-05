@@ -87,11 +87,11 @@ export const PasswordCreationForm: React.FC<PasswordCreationFormProps> = ({
   const strength = getPasswordStrength();
 
   return (
-    <div className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-7 shadow-soft space-y-6">
+    <div className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-6 lg:p-7 shadow-soft space-y-5 sm:space-y-6">
       {/* Header Tahap 4 */}
       <div className="pb-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <h3 className="text-base sm:text-lg font-extrabold text-forest">
               Buat Kata Sandi Akun SID
             </h3>
@@ -112,8 +112,8 @@ export const PasswordCreationForm: React.FC<PasswordCreationFormProps> = ({
       </div>
 
       {/* Rincian Akun & Tenant Terdaftar */}
-      <div className="p-4 rounded-xl bg-softGreen/50 border border-emerald-200/80 space-y-3">
-        <div className="flex items-center justify-between">
+      <div className="p-3.5 sm:p-4 rounded-xl bg-softGreen/50 border border-emerald-200/80 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <div className="w-6 h-6 rounded-full bg-forest text-lime flex items-center justify-center">
               <KeyRound className="w-3.5 h-3.5 stroke-[2.5]" />

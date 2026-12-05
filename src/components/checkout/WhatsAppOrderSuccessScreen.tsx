@@ -121,8 +121,8 @@ export const WhatsAppOrderSuccessScreen: React.FC<WhatsAppOrderSuccessScreenProp
       {/* Grid: WhatsApp Chat Preview & Order Details */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Left Column: WhatsApp Chat Bubble Mockup (Span 7) */}
-        <div className="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-5 shadow-soft">
-          <div className="flex items-center justify-between pb-3.5 border-b border-slate-100">
+        <div className="lg:col-span-7 min-w-0 bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-soft">
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-3.5 border-b border-slate-100">
             <div className="flex items-center gap-2.5">
               <div className="w-8 h-8 rounded-full bg-[#128C7E] text-white flex items-center justify-center font-bold text-xs">
                 WA
@@ -138,8 +138,8 @@ export const WhatsAppOrderSuccessScreen: React.FC<WhatsAppOrderSuccessScreenProp
           </div>
 
           {/* WhatsApp Chat Simulation Container */}
-          <div className="mt-4 p-4 rounded-xl bg-[#EFEAE2] border border-[#dad6ce] font-sans text-xs relative shadow-inner">
-            <div className="max-w-[92%] ml-auto bg-[#D9FDD3] rounded-2xl rounded-tr-xs p-3.5 shadow-xs text-slate-800 space-y-2 whitespace-pre-line leading-relaxed">
+          <div className="mt-4 p-3 sm:p-4 rounded-xl bg-[#EFEAE2] border border-[#dad6ce] font-sans text-xs relative shadow-inner">
+            <div className="max-w-full sm:max-w-[92%] ml-auto bg-[#D9FDD3] rounded-2xl rounded-tr-xs p-3 sm:p-3.5 shadow-xs text-slate-800 space-y-2 whitespace-pre-line break-words leading-relaxed overflow-x-auto">
               {whatsappMessage}
               <div className="text-[10px] text-slate-400 text-right font-medium flex items-center justify-end gap-1 mt-1">
                 <span>Baru saja</span>
@@ -161,9 +161,9 @@ export const WhatsAppOrderSuccessScreen: React.FC<WhatsAppOrderSuccessScreenProp
         </div>
 
         {/* Right Column: Ringkasan Instansi & Next Steps (Span 5) */}
-        <div className="lg:col-span-5 space-y-4">
+        <div className="lg:col-span-5 min-w-0 space-y-4">
           {/* Card Summary */}
-          <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-soft space-y-3.5">
+          <div className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-soft space-y-3.5">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <h4 className="text-xs font-extrabold text-forest flex items-center gap-1.5">
                 <Building2 className="w-4 h-4 text-forest" />

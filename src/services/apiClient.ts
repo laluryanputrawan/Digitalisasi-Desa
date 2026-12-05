@@ -32,8 +32,33 @@ const STORAGE_KEY_TENANT_CODE = 'saas_sid_tenant_code';
 const envBaseUrl = import.meta.env.VITE_API_BASE_URL;
 const envTenantCode = import.meta.env.VITE_DEFAULT_TENANT_CODE;
 
+function ensureHttpProtocol(rawUrl: string): string {
+  const trimmed = rawUrl.trim().replace(/\/+$/, '');
+  if (!trimmed) return '';
+  if (/^https?:\/\//i.test(trimmed)) {
+    return trimmed;
+  }
+  if (trimmed.startsWith('//')) {
+    const protocol =
+      typeof window !== 'undefined' && window.location?.protocol === 'https:'
+        ? 'https:'
+        : 'http:';
+    return `${protocol}${trimmed}`;
+  }
+  const hostWithoutPort = trimmed.split('/')[0].replace(/:\d+$/, '').toLowerCase();
+  const isLocalOrIp =
+    hostWithoutPort === 'localhost' ||
+    hostWithoutPort === '127.0.0.1' ||
+    hostWithoutPort === '0.0.0.0' ||
+    hostWithoutPort.endsWith('.localhost') ||
+    hostWithoutPort.endsWith('.local') ||
+    hostWithoutPort.endsWith('.test') ||
+    /^(\d{1,3}\.){3}\d{1,3}$/.test(hostWithoutPort);
+  return `${isLocalOrIp ? 'http://' : 'https://'}${trimmed}`;
+}
+
 export const DEFAULT_BASE_URL =
-  (typeof envBaseUrl === 'string' && envBaseUrl.trim().replace(/\/+$/, '')) ||
+  (typeof envBaseUrl === 'string' && ensureHttpProtocol(envBaseUrl)) ||
   'http://192.168.1.99:8000';
 export const DEFAULT_TENANT_CODE =
   (typeof envTenantCode === 'string' && envTenantCode.trim()) ||
@@ -46,7 +71,7 @@ export function getApiBaseUrl(): string {
 
 export function setApiBaseUrl(url: string): void {
   if (typeof window !== 'undefined') {
-    localStorage.setItem(STORAGE_KEY_BASE_URL, url.trim().replace(/\/+$/, ''));
+    localStorage.setItem(STORAGE_KEY_BASE_URL, ensureHttpProtocol(url));
   }
 }
 

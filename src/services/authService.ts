@@ -273,7 +273,7 @@ const STORAGE_KEYS = {
 } as const;
 
 function normalizeBackendRole(rawRole?: string | null): VerifiedRole | null {
-  const normalized = (rawRole || '').trim().toLowerCase();
+  const normalized = (rawRole || '').trim().toLowerCase().replace(/[\s-]+/g, '_');
   if (normalized === 'super_admin' || normalized === 'superadmin') {
     return 'super_admin';
   }
@@ -281,6 +281,75 @@ function normalizeBackendRole(rawRole?: string | null): VerifiedRole | null {
     return 'tenant';
   }
   return null;
+}
+
+function isPrivateOrLocalHostname(hostname: string): boolean {
+  const host = hostname.trim().toLowerCase();
+  if (
+    host === 'localhost' ||
+    host === '127.0.0.1' ||
+    host === '0.0.0.0' ||
+    host === '::1' ||
+    host.endsWith('.localhost')
+  ) {
+    return true;
+  }
+
+  // Cek IPv4 privat (10.x.x.x, 192.168.x.x, 172.16.0.0 - 172.31.255.255)
+  const ipv4Match = host.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
+  if (!ipv4Match) return false;
+  const first = Number(ipv4Match[1]);
+  const second = Number(ipv4Match[2]);
+  return (
+    first === 10 ||
+    first === 127 ||
+    (first === 192 && second === 168) ||
+    (first === 172 && second >= 16 && second <= 31)
+  );
+}
+
+function isLoopbackHostname(hostname: string): boolean {
+  const host = hostname.trim().toLowerCase();
+  return (
+    host === 'localhost' ||
+    host === '127.0.0.1' ||
+    host === '0.0.0.0' ||
+    host === '::1' ||
+    host.endsWith('.localhost')
+  );
+}
+
+function normalizeRawUrlInput(rawUrl: string, baseOriginUrl: URL): string {
+  const trimmed = rawUrl.trim();
+  if (/^https?:\/\//i.test(trimmed)) {
+    return trimmed;
+  }
+  if (trimmed.startsWith('//')) {
+    return `${baseOriginUrl.protocol}${trimmed}`;
+  }
+  if (trimmed.startsWith('/')) {
+    return trimmed;
+  }
+
+  // Jika berbentuk host/domain tanpa skema (mis. desa.desadigital.id, desa.localhost:8000/dashboard, 192.168.1.78:8000)
+  const hostPart = trimmed.split('/')[0].split('?')[0].split('#')[0];
+  const hostWithoutPort = hostPart.replace(/:\d+$/, '');
+  const looksLikeHostWithPort = /:\d+$/.test(hostPart);
+  const looksLikeDomain =
+    hostWithoutPort.includes('.') &&
+    !/\.(html?|php|json|txt)$/i.test(hostWithoutPort);
+
+  if (looksLikeHostWithPort || looksLikeDomain || isLoopbackHostname(hostWithoutPort)) {
+    const isLocalDevHost =
+      isPrivateOrLocalHostname(hostWithoutPort) ||
+      hostWithoutPort.endsWith('.local') ||
+      hostWithoutPort.endsWith('.test');
+    const scheme = isLocalDevHost ? 'http://' : 'https://';
+    return `${scheme}${trimmed}`;
+  }
+
+  // Path relatif tanpa diawali '/'
+  return `/${trimmed}`;
 }
 
 function isInactiveAccountPayload(statusCode: number, message?: string): boolean {
@@ -297,27 +366,92 @@ function isInactiveAccountPayload(statusCode: number, message?: string): boolean
   );
 }
 
-function resolveAbsoluteDashboardUrl(rawUrl: string | undefined | null, baseUrl: string): string | null {
+function resolveExplicitRedirectUrl(rawUrl: string | undefined | null, baseUrl: string): string | null {
   if (!rawUrl || typeof rawUrl !== 'string' || !rawUrl.trim()) {
     return null;
   }
   try {
-    const parsed = new URL(rawUrl.trim(), baseUrl);
+    const baseOriginUrl = new URL(baseUrl);
+    const normalizedInput = normalizeRawUrlInput(rawUrl, baseOriginUrl);
+    const parsed = new URL(normalizedInput, baseOriginUrl);
     if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
       return null;
     }
 
-    // Jika backend mengembalikan localhost/127.0.0.1 (mis. APP_URL default Laravel)
-    // sementara frontend mengakses server remote/tunnel (VITE_API_BASE_URL),
-    // arahkan origin-nya ke origin baseUrl agar halaman tujuan dapat dibuka.
-    const isLocalHostTarget =
-      parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1';
-    if (isLocalHostTarget) {
-      const baseOriginUrl = new URL(baseUrl);
-      if (baseOriginUrl.hostname !== 'localhost' && baseOriginUrl.hostname !== '127.0.0.1') {
-        parsed.protocol = baseOriginUrl.protocol;
-        parsed.hostname = baseOriginUrl.hostname;
-        parsed.port = baseOriginUrl.port;
+    const targetHost = parsed.hostname.toLowerCase();
+    const baseHost = baseOriginUrl.hostname.toLowerCase();
+    const currentPageHost =
+      typeof window !== 'undefined' && window.location?.hostname
+        ? window.location.hostname.toLowerCase()
+        : '';
+    const runningOnRemotePage = Boolean(currentPageHost && !isPrivateOrLocalHostname(currentPageHost));
+
+    // Jika halaman berjalan di domain publik (mis. Vercel) dan backend memakai tunnel/domain publik,
+    // host loopback (127.0.0.1 / localhost) tidak bisa dijangkau di browser user -> arahkan ke origin baseUrl.
+    if (
+      runningOnRemotePage &&
+      !isPrivateOrLocalHostname(baseHost) &&
+      isLoopbackHostname(targetHost)
+    ) {
+      parsed.protocol = baseOriginUrl.protocol;
+      parsed.hostname = baseOriginUrl.hostname;
+      parsed.port = baseOriginUrl.port;
+    } else if (isPrivateOrLocalHostname(targetHost)) {
+      // Server lokal PHP/Laravel (mis. 127.0.0.1:8000 / localhost:8000 / IP LAN) hanya melayani HTTP;
+      // memaksa HTTPS akan menyebabkan ERR_CONNECTION_CLOSED.
+      parsed.protocol = 'http:';
+    }
+
+    return parsed.toString();
+  } catch {
+    return null;
+  }
+}
+
+function resolveAbsoluteDashboardUrl(
+  rawUrl: string | undefined | null,
+  baseUrl: string,
+  options?: { tenantSubdomainHint?: string | null }
+): string | null {
+  if (!rawUrl || typeof rawUrl !== 'string' || !rawUrl.trim()) {
+    return null;
+  }
+  try {
+    const baseOriginUrl = new URL(baseUrl);
+    const normalizedInput = normalizeRawUrlInput(rawUrl, baseOriginUrl);
+    const parsed = new URL(normalizedInput, baseOriginUrl);
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+      return null;
+    }
+
+    const targetHost = parsed.hostname.toLowerCase();
+    const baseHost = baseOriginUrl.hostname.toLowerCase();
+    const baseIsRemote = !isPrivateOrLocalHostname(baseHost);
+    const targetIsLoopback = isLoopbackHostname(targetHost);
+    const targetIsPrivate = isPrivateOrLocalHostname(targetHost);
+
+    // Hanya berlaku untuk fallback URL (bukan explicit redirect_url dari backend):
+    // jika fallback mengarah ke host lokal/privat saat memakai remote tunnel, arahkan ke origin baseUrl.
+    const shouldRewriteOriginToBase =
+      (baseIsRemote && targetIsPrivate) ||
+      (!baseIsRemote && targetIsLoopback && targetHost !== baseHost);
+
+    if (shouldRewriteOriginToBase) {
+      const localSubdomain = targetHost.endsWith('.localhost')
+        ? targetHost.slice(0, -'.localhost'.length)
+        : '';
+
+      parsed.protocol = baseOriginUrl.protocol;
+      parsed.hostname = baseOriginUrl.hostname;
+      parsed.port = baseOriginUrl.port;
+
+      const tenantHint = localSubdomain || options?.tenantSubdomainHint || '';
+      if (
+        tenantHint &&
+        !parsed.searchParams.has('tenant') &&
+        !parsed.pathname.toLowerCase().includes(tenantHint.toLowerCase())
+      ) {
+        parsed.searchParams.set('tenant', tenantHint);
       }
     }
 
@@ -327,10 +461,11 @@ function resolveAbsoluteDashboardUrl(rawUrl: string | undefined | null, baseUrl:
   }
 }
 
-function isSuperAdminDashboardPath(urlString: string): boolean {
+function isSuperAdminDashboardPath(urlString: string, baseUrl: string): boolean {
   try {
     const parsed = new URL(urlString);
-    return /\/admin(\/|$)/i.test(parsed.pathname);
+    const baseOrigin = new URL(baseUrl).origin;
+    return parsed.origin === baseOrigin && /\/admin(\/|$)/i.test(parsed.pathname);
   } catch {
     return false;
   }
@@ -340,12 +475,17 @@ function extractJwtToken(data: any): string {
   const candidates = [
     data?.jwt,
     data?.data?.jwt,
+    data?.jwt_token,
+    data?.data?.jwt_token,
     data?.access_token,
     data?.data?.access_token,
     data?.sid_admin_token,
     data?.data?.sid_admin_token,
+    data?.bearer_token,
+    data?.data?.bearer_token,
     data?.token,
     data?.data?.token,
+    data?.data?.user?.token,
   ]
     .filter((value): value is string => typeof value === 'string' && value.trim().length > 0)
     .map((value) => value.trim());
@@ -367,13 +507,159 @@ function buildAdminJwtRedirectUrl(rawUrl: string, token: string): string {
   }
 }
 
+function getTenantAppUrl(): string {
+  const raw = (import.meta.env.VITE_TENANT_APP_URL || '').trim();
+  if (!raw) return '';
+  return raw.replace(/\/+$/, '');
+}
+
+function getTenantSsoSecret(): string {
+  return (import.meta.env.VITE_TENANT_SSO_SECRET || 'sid-tenant-sso-bridge-2026').trim();
+}
+
+const SHA256_K = new Uint32Array([
+  0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+  0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+  0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+  0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+  0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+  0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+  0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+  0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2,
+]);
+
+function sha256Bytes(data: Uint8Array): Uint8Array {
+  const bitLen = data.length * 8;
+  const paddedLen = Math.ceil((data.length + 9) / 64) * 64;
+  const padded = new Uint8Array(paddedLen);
+  padded.set(data);
+  padded[data.length] = 0x80;
+  const view = new DataView(padded.buffer);
+  view.setUint32(paddedLen - 8, Math.floor(bitLen / 0x100000000), false);
+  view.setUint32(paddedLen - 4, bitLen >>> 0, false);
+
+  const h = new Uint32Array([
+    0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a,
+    0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19,
+  ]);
+  const w = new Uint32Array(64);
+  const rotr = (n: number, x: number) => (x >>> n) | (x << (32 - n));
+
+  for (let i = 0; i < paddedLen; i += 64) {
+    for (let t = 0; t < 16; t++) {
+      w[t] = view.getUint32(i + t * 4, false);
+    }
+    for (let t = 16; t < 64; t++) {
+      const s0 = rotr(7, w[t - 15]) ^ rotr(18, w[t - 15]) ^ (w[t - 15] >>> 3);
+      const s1 = rotr(17, w[t - 2]) ^ rotr(19, w[t - 2]) ^ (w[t - 2] >>> 10);
+      w[t] = (w[t - 16] + s0 + w[t - 7] + s1) >>> 0;
+    }
+
+    let [a, b, c, d, e, f, g, hh] = h;
+    for (let t = 0; t < 64; t++) {
+      const s1 = rotr(6, e) ^ rotr(11, e) ^ rotr(25, e);
+      const ch = (e & f) ^ (~e & g);
+      const temp1 = (hh + s1 + ch + SHA256_K[t] + w[t]) >>> 0;
+      const s0 = rotr(2, a) ^ rotr(13, a) ^ rotr(22, a);
+      const maj = (a & b) ^ (a & c) ^ (b & c);
+      const temp2 = (s0 + maj) >>> 0;
+      hh = g;
+      g = f;
+      f = e;
+      e = (d + temp1) >>> 0;
+      d = c;
+      c = b;
+      b = a;
+      a = (temp1 + temp2) >>> 0;
+    }
+    h[0] = (h[0] + a) >>> 0;
+    h[1] = (h[1] + b) >>> 0;
+    h[2] = (h[2] + c) >>> 0;
+    h[3] = (h[3] + d) >>> 0;
+    h[4] = (h[4] + e) >>> 0;
+    h[5] = (h[5] + f) >>> 0;
+    h[6] = (h[6] + g) >>> 0;
+    h[7] = (h[7] + hh) >>> 0;
+  }
+
+  const out = new Uint8Array(32);
+  const outView = new DataView(out.buffer);
+  for (let i = 0; i < 8; i++) {
+    outView.setUint32(i * 4, h[i], false);
+  }
+  return out;
+}
+
+function hmacSha256Hex(secret: string, message: string): string {
+  const encoder = new TextEncoder();
+  let keyBytes: Uint8Array = encoder.encode(secret);
+  if (keyBytes.length > 64) {
+    keyBytes = sha256Bytes(keyBytes);
+  }
+  const paddedKey = new Uint8Array(64);
+  paddedKey.set(keyBytes);
+
+  const oKeyPad = new Uint8Array(64);
+  const iKeyPad = new Uint8Array(64);
+  for (let i = 0; i < 64; i++) {
+    oKeyPad[i] = paddedKey[i] ^ 0x5c;
+    iKeyPad[i] = paddedKey[i] ^ 0x36;
+  }
+
+  const msgBytes = encoder.encode(message);
+  const innerInput = new Uint8Array(64 + msgBytes.length);
+  innerInput.set(iKeyPad, 0);
+  innerInput.set(msgBytes, 64);
+  const innerHash = sha256Bytes(innerInput);
+
+  const outerInput = new Uint8Array(64 + 32);
+  outerInput.set(oKeyPad, 0);
+  outerInput.set(innerHash, 64);
+  const finalHash = sha256Bytes(outerInput);
+
+  return Array.from(finalHash)
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+}
+
+function buildTenantSsoLoginUrl(params: {
+  tenantAppUrl: string;
+  token: string;
+  email: string;
+  name: string;
+  tenantCode: string;
+  remember: boolean;
+}): string {
+  const base = params.tenantAppUrl.replace(/\/+$/, '');
+  const ts = Math.floor(Date.now() / 1000).toString();
+  const payloadToSign = [
+    params.token,
+    params.email,
+    params.name,
+    params.tenantCode,
+    ts,
+  ].join('|');
+  const sig = hmacSha256Hex(getTenantSsoSecret(), payloadToSign);
+
+  const url = new URL(`${base}/sso-login`);
+  url.searchParams.set('token', params.token);
+  url.searchParams.set('email', params.email);
+  url.searchParams.set('name', params.name);
+  url.searchParams.set('tenant', params.tenantCode);
+  url.searchParams.set('remember', params.remember ? '1' : '0');
+  url.searchParams.set('ts', ts);
+  url.searchParams.set('sig', sig);
+  return url.toString();
+}
+
 /**
  * Validasi role, status akun, identitas tenant, dan URL dashboard tujuan
  * secara ketat berdasarkan respons terverifikasi dari backend.
  */
 function resolveVerifiedLoginResponse(
   data: any,
-  baseUrl: string
+  baseUrl: string,
+  options?: { loginEmail?: string; remember?: boolean }
 ): {
   allowed: boolean;
   message?: string;
@@ -382,10 +668,27 @@ function resolveVerifiedLoginResponse(
   redirectUrl?: string;
   session?: AuthSession;
 } {
-  const user: AuthUser | null = data?.data?.user || null;
-  const tenant: AuthTenant | null = data?.data?.tenant || null;
+  const user: AuthUser | null = data?.data?.user || data?.user || null;
+  const tenant: AuthTenant | null = data?.data?.tenant || data?.tenant || null;
   const rawRole = data?.role || data?.data?.role || user?.role;
-  const verifiedRole = normalizeBackendRole(rawRole);
+  const normalizedRawRole = (rawRole || '').trim().toLowerCase().replace(/[\s-]+/g, '_');
+  const hasAnyTenantHint = Boolean(
+    tenant ||
+      user?.tenant_id ||
+      data?.subdomain ||
+      data?.data?.subdomain ||
+      data?.custom_domain ||
+      data?.data?.custom_domain ||
+      data?.domain ||
+      data?.data?.domain
+  );
+  const verifiedRole: VerifiedRole | null =
+    normalizeBackendRole(rawRole) ||
+    (normalizedRawRole === 'admin'
+      ? hasAnyTenantHint
+        ? 'tenant'
+        : 'super_admin'
+      : null);
 
   if (!verifiedRole) {
     return {
@@ -405,15 +708,28 @@ function resolveVerifiedLoginResponse(
   }
 
   const token: string = extractJwtToken(data);
+  const explicitRedirectUrl = data?.redirect_url || data?.data?.redirect_url;
 
   if (verifiedRole === 'super_admin') {
-    const candidateUrl =
-      data?.redirect_url ||
-      data?.url ||
-      data?.data?.redirect_url ||
-      data?.data?.url ||
-      `${baseUrl}/admin`;
-    const baseRedirectUrl = resolveAbsoluteDashboardUrl(candidateUrl, baseUrl);
+    let baseRedirectUrl = explicitRedirectUrl
+      ? resolveExplicitRedirectUrl(explicitRedirectUrl, baseUrl)
+      : resolveAbsoluteDashboardUrl(
+          data?.url || data?.data?.url || `${baseUrl}/admin`,
+          baseUrl
+        );
+
+    // Hanya lengkapi /admin jika backend tidak mengirim explicit redirect_url dan path masih root
+    if (!explicitRedirectUrl && baseRedirectUrl) {
+      try {
+        const parsedAdmin = new URL(baseRedirectUrl);
+        if (parsedAdmin.pathname === '/' || parsedAdmin.pathname === '') {
+          parsedAdmin.pathname = '/admin';
+          baseRedirectUrl = parsedAdmin.toString();
+        }
+      } catch {
+        // biarkan apa adanya
+      }
+    }
 
     if (!baseRedirectUrl) {
       return {
@@ -454,11 +770,17 @@ function resolveVerifiedLoginResponse(
   }
 
   // Role === 'tenant': wajib memiliki identitas tenant/instansi desa yang valid
+  const tenantSubdomain = tenant?.subdomain || data?.subdomain || data?.data?.subdomain || null;
+  const tenantCustomDomain = tenant?.custom_domain || data?.custom_domain || data?.data?.custom_domain || null;
+  const tenantDomain = data?.domain || data?.data?.domain || null;
+
   const hasTenantIdentity = Boolean(
     tenant ||
       user?.tenant_id ||
-      data?.subdomain ||
-      data?.custom_domain
+      tenantSubdomain ||
+      tenantCustomDomain ||
+      tenantDomain ||
+      explicitRedirectUrl
   );
 
   if (!hasTenantIdentity || data?.domain_type === 'pending_tenant') {
@@ -469,19 +791,90 @@ function resolveVerifiedLoginResponse(
     };
   }
 
+  // Jika aplikasi tenant lokal/desa (sistem-desa-terpadu) dikonfigurasi via VITE_TENANT_APP_URL,
+  // arahkan langsung ke endpoint /sso-login agar otomatis masuk ke Dashboard Admin dalam status sudah login.
+  const tenantAppUrl = getTenantAppUrl();
+  if (tenantAppUrl) {
+    const ssoEmail = (user?.email || options?.loginEmail || '').trim();
+    const ssoName = (user?.name || tenant?.name || 'Administrator Desa').trim();
+    const ssoTenantCode = String(tenantSubdomain || tenant?.id || user?.tenant_id || 'tenant');
+    const ssoToken = token || `tenant_session_${user?.id || tenant?.id || Date.now()}`;
+
+    if (ssoEmail) {
+      const ssoUrl = buildTenantSsoLoginUrl({
+        tenantAppUrl,
+        token: ssoToken,
+        email: ssoEmail,
+        name: ssoName,
+        tenantCode: ssoTenantCode,
+        remember: Boolean(options?.remember),
+      });
+
+      return {
+        allowed: true,
+        role: 'tenant',
+        redirectUrl: ssoUrl,
+        session: {
+          token: ssoToken,
+          user,
+          role: 'tenant',
+          tenant,
+          redirectUrl: ssoUrl,
+        },
+      };
+    }
+  }
+
+  // Prioritaskan nilai field "redirect_url" apa adanya jika tersedia dari backend
+  if (explicitRedirectUrl) {
+    const directRedirectUrl = resolveExplicitRedirectUrl(explicitRedirectUrl, baseUrl);
+    if (!directRedirectUrl) {
+      return {
+        allowed: false,
+        message: 'URL redirect untuk akun desa tidak valid.',
+      };
+    }
+
+    return {
+      allowed: true,
+      role: 'tenant',
+      redirectUrl: directRedirectUrl,
+      session: {
+        token,
+        user,
+        role: 'tenant',
+        tenant,
+        redirectUrl: directRedirectUrl,
+      },
+    };
+  }
+
+  const fallbackTenantDomain =
+    tenantCustomDomain ||
+    tenantDomain ||
+    (tenantSubdomain ? `${tenantSubdomain}.desadigital.id` : null);
+
   const tenantCandidateUrl =
-    data?.redirect_url ||
     data?.url ||
-    data?.data?.redirect_url ||
     data?.data?.url ||
     tenant?.target_url ||
     tenant?.custom_domain_url ||
-    tenant?.subdomain_url;
+    tenant?.subdomain_url ||
+    fallbackTenantDomain;
 
-  const redirectUrl = resolveAbsoluteDashboardUrl(tenantCandidateUrl, baseUrl);
+  const redirectUrl = resolveAbsoluteDashboardUrl(tenantCandidateUrl, baseUrl, {
+    tenantSubdomainHint: tenantSubdomain,
+  });
 
-  // Proteksi pemisahan role: akun tenant tidak boleh diarahkan ke dashboard Super Admin
-  if (!redirectUrl || isSuperAdminDashboardPath(redirectUrl)) {
+  if (!redirectUrl) {
+    return {
+      allowed: false,
+      message: 'URL dashboard tujuan untuk akun desa tidak ditemukan atau tidak valid.',
+    };
+  }
+
+  // Proteksi pemisahan role hanya untuk fallback URL: akun tenant tidak boleh diarahkan ke /admin pusat
+  if (isSuperAdminDashboardPath(redirectUrl, baseUrl)) {
     return {
       allowed: false,
       message: 'Akses ditolak. Akun aparatur desa tidak memiliki hak akses ke dashboard Super Admin.',
@@ -513,26 +906,26 @@ export function saveAuthSession(
   if (typeof window === 'undefined') return;
 
   const primaryStorage = rememberMe ? localStorage : sessionStorage;
-  const secondaryStorage = rememberMe ? sessionStorage : localStorage;
 
-  // Bersihkan sesi dari storage lain agar tidak terjadi konflik sesi
-  [STORAGE_KEYS.token, STORAGE_KEYS.user, STORAGE_KEYS.role, STORAGE_KEYS.tenant, STORAGE_KEYS.redirectUrl].forEach(
-    (key) => secondaryStorage.removeItem(key)
-  );
+  // Bersihkan seluruh cache sesi lama di kedua storage & cookie sebelum menyimpan sesi baru
+  [localStorage, sessionStorage].forEach((storage) => {
+    [STORAGE_KEYS.token, STORAGE_KEYS.user, STORAGE_KEYS.role, STORAGE_KEYS.tenant, STORAGE_KEYS.redirectUrl].forEach(
+      (key) => storage.removeItem(key)
+    );
+  });
+  if (typeof document !== 'undefined') {
+    document.cookie = 'sid_admin_token=; path=/; max-age=0; SameSite=Lax';
+  }
 
   if (session.token) {
     primaryStorage.setItem(STORAGE_KEYS.token, session.token);
   }
   if (session.user) {
     primaryStorage.setItem(STORAGE_KEYS.user, JSON.stringify(session.user));
-  } else {
-    primaryStorage.removeItem(STORAGE_KEYS.user);
   }
   primaryStorage.setItem(STORAGE_KEYS.role, session.role);
   if (session.tenant) {
     primaryStorage.setItem(STORAGE_KEYS.tenant, JSON.stringify(session.tenant));
-  } else {
-    primaryStorage.removeItem(STORAGE_KEYS.tenant);
   }
   primaryStorage.setItem(STORAGE_KEYS.redirectUrl, session.redirectUrl);
 
@@ -543,7 +936,7 @@ export function saveAuthSession(
     localStorage.removeItem(STORAGE_KEYS.rememberEmail);
   }
 
-  // Set cookie sid_admin_token jika berada pada origin/domain yang kompatibel
+  // Set cookie sid_admin_token hanya untuk super_admin
   if (typeof document !== 'undefined' && session.role === 'super_admin' && session.token) {
     const secureFlag = window.location.protocol === 'https:' ? '; Secure' : '';
     document.cookie = `sid_admin_token=${encodeURIComponent(session.token)}; path=/; SameSite=Lax${secureFlag}`;
@@ -559,24 +952,39 @@ export function getAuthSession(): AuthSession | null {
   if (typeof window === 'undefined') return null;
 
   const readFrom = (storage: Storage): AuthSession | null => {
-    const token = storage.getItem(STORAGE_KEYS.token);
+    const token = storage.getItem(STORAGE_KEYS.token) || '';
     const rawRole = storage.getItem(STORAGE_KEYS.role);
     const redirectUrl = storage.getItem(STORAGE_KEYS.redirectUrl);
     const role = normalizeBackendRole(rawRole);
 
-    if (!token || !role || !redirectUrl) return null;
+    if (!role || !redirectUrl) return null;
+    if (role === 'super_admin' && !token) return null;
 
     try {
       const rawUser = storage.getItem(STORAGE_KEYS.user);
       const rawTenant = storage.getItem(STORAGE_KEYS.tenant);
+      const parsedUser = rawUser ? (JSON.parse(rawUser) as AuthUser) : null;
+      const parsedTenant = rawTenant ? (JSON.parse(rawTenant) as AuthTenant) : null;
+      const tenantAppUrl = role === 'tenant' ? getTenantAppUrl() : '';
       const normalizedRedirectUrl =
-        role === 'super_admin' ? buildAdminJwtRedirectUrl(redirectUrl, token) : redirectUrl;
+        role === 'super_admin'
+          ? buildAdminJwtRedirectUrl(redirectUrl, token)
+          : role === 'tenant' && tenantAppUrl && parsedUser?.email
+            ? buildTenantSsoLoginUrl({
+                tenantAppUrl,
+                token: token || `tenant_session_${parsedUser.id || 'session'}`,
+                email: parsedUser.email,
+                name: parsedUser.name || parsedTenant?.name || 'Administrator Desa',
+                tenantCode: String(parsedTenant?.subdomain || parsedTenant?.id || parsedUser.tenant_id || 'tenant'),
+                remember: storage === localStorage,
+              })
+            : redirectUrl;
       return {
         token,
         role,
         redirectUrl: normalizedRedirectUrl,
-        user: rawUser ? (JSON.parse(rawUser) as AuthUser) : null,
-        tenant: rawTenant ? (JSON.parse(rawTenant) as AuthTenant) : null,
+        user: parsedUser,
+        tenant: parsedTenant,
       };
     } catch {
       return null;
@@ -612,6 +1020,7 @@ export async function logoutUserApi(): Promise<void> {
       await fetch(`${baseUrl}/api/v1/logout`, {
         method: 'POST',
         credentials: 'include',
+        cache: 'no-store',
         headers: {
           Accept: 'application/json',
           'Content-Type': 'application/json',
@@ -631,6 +1040,9 @@ export async function logoutUserApi(): Promise<void> {
  * Endpoint: POST /api/v1/login
  */
 export async function loginUserApi(payload: LoginPayload): Promise<LoginResult> {
+  // Bersihkan sesi/cookie lama sebelum login baru agar tidak terjadi redirect dari cache sebelumnya
+  clearAuthSession();
+
   const baseUrl = getApiBaseUrl();
   const endpoint = `${baseUrl}/api/v1/login`;
 
@@ -646,6 +1058,7 @@ export async function loginUserApi(payload: LoginPayload): Promise<LoginResult> 
     const res = await fetch(endpoint, {
       method: 'POST',
       credentials: 'include',
+      cache: 'no-store',
       headers: {
         'Accept': 'application/json',
         'Content-Type': 'application/json',
@@ -659,7 +1072,10 @@ export async function loginUserApi(payload: LoginPayload): Promise<LoginResult> 
     const data = await res.json().catch(() => null);
 
     if (res.ok && data?.success) {
-      const resolution = resolveVerifiedLoginResponse(data, baseUrl);
+      const resolution = resolveVerifiedLoginResponse(data, baseUrl, {
+        loginEmail: requestBody.email,
+        remember: Boolean(payload.remember),
+      });
 
       if (!resolution.allowed || !resolution.session || !resolution.redirectUrl) {
         clearAuthSession();

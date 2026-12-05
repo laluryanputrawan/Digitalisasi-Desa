@@ -55,11 +55,11 @@ export const BuyerInfoForm: React.FC<BuyerInfoFormProps> = ({
   const displayName = buyerInfo.fullName || `${buyerInfo.firstName || ''} ${buyerInfo.lastName || ''}`.trim() || 'Belum diisi';
 
   return (
-    <div className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-7 shadow-soft space-y-6">
+    <div className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-6 lg:p-7 shadow-soft space-y-5 sm:space-y-6">
       {/* Header Tahap 3 */}
       <div className="pb-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <h3 className="text-base sm:text-lg font-extrabold text-forest">
               Data Instansi Desa & Konfirmasi
             </h3>

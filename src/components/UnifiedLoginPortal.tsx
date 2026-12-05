@@ -86,6 +86,7 @@ export const UnifiedLoginPortal: React.FC<UnifiedLoginPortalProps> = ({
       return;
     }
 
+    setActiveSession(null);
     setIsSubmitting(true);
 
     try {
@@ -104,7 +105,7 @@ export const UnifiedLoginPortal: React.FC<UnifiedLoginPortalProps> = ({
         });
 
         setTimeout(() => {
-          window.location.assign(targetUrl);
+          window.location.replace(targetUrl);
         }, 550);
       } else {
         setLoginError(result.message || 'Email atau kata sandi yang Anda masukkan tidak valid.');
@@ -136,20 +137,20 @@ export const UnifiedLoginPortal: React.FC<UnifiedLoginPortalProps> = ({
   };
 
   return (
-    <div className="relative w-full max-w-4xl bg-white rounded-3xl shadow-2xl overflow-hidden border border-emerald-500/20">
-      <div className="grid grid-cols-1 md:grid-cols-12 min-h-[540px]">
+    <div className="relative w-full max-w-4xl bg-white rounded-2xl sm:rounded-3xl shadow-2xl overflow-hidden border border-emerald-500/20">
+      <div className="grid grid-cols-1 md:grid-cols-12 md:min-h-[540px]">
         {/* ========================================================
             LEFT PANEL: Identitas & Logo Sistem Informasi Desa
             ======================================================== */}
-        <div className="md:col-span-5 bg-[#07352D] text-white px-6 py-8 sm:p-10 flex flex-col items-center justify-center text-center relative overflow-hidden">
+        <div className="md:col-span-5 bg-[#07352D] text-white px-5 py-6 sm:p-8 md:p-10 flex flex-col items-center justify-center text-center relative overflow-hidden">
           <div className="absolute inset-0 hero-pattern opacity-25 pointer-events-none" />
           <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-72 h-72 bg-[#A5CE58]/15 rounded-full blur-3xl pointer-events-none" />
 
           <div className="relative z-10 flex flex-col items-center max-w-xs my-auto">
-            <div className="relative mb-5 sm:mb-6 group">
+            <div className="relative mb-3.5 sm:mb-5 md:mb-6 group">
               <div className="absolute -inset-4 bg-lime/20 rounded-full blur-2xl group-hover:bg-lime/30 transition-all duration-300 pointer-events-none" />
 
-              <div className="relative w-28 h-28 sm:w-40 sm:h-40 md:w-44 md:h-44 rounded-3xl bg-white/10 backdrop-blur-md p-3.5 sm:p-4 border border-lime/30 shadow-2xl shadow-forest-dark/60 flex items-center justify-center transition-transform duration-300 group-hover:scale-105">
+              <div className="relative w-20 h-20 sm:w-32 sm:h-32 md:w-44 md:h-44 rounded-2xl sm:rounded-3xl bg-white/10 backdrop-blur-md p-2.5 sm:p-3.5 md:p-4 border border-lime/30 shadow-2xl shadow-forest-dark/60 flex items-center justify-center transition-transform duration-300 group-hover:scale-105">
                 <img
                   src="/images/logo.png"
                   alt="Logo Resmi Sistem Informasi Desa"
@@ -171,7 +172,7 @@ export const UnifiedLoginPortal: React.FC<UnifiedLoginPortalProps> = ({
         {/* ========================================================
             RIGHT PANEL: Formulir Login Terpadu
             ======================================================== */}
-        <div className="md:col-span-7 bg-white p-6 sm:p-8 md:p-10 flex flex-col justify-between relative">
+        <div className="md:col-span-7 bg-white p-5 sm:p-8 md:p-10 flex flex-col justify-between relative">
           <div>
             {/* Header */}
             <div className="flex items-start justify-between gap-4 pb-5 border-b border-slate-100">

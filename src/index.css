@@ -5,12 +5,14 @@
 @layer base {
   html {
     scroll-behavior: smooth;
+    overflow-x: clip;
   }
   
   body {
     background-color: #F0F8F5;
     color: #183D35;
     font-family: 'Plus Jakarta Sans', sans-serif;
+    overflow-x: clip;
   }
 }
 

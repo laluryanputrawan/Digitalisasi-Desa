@@ -390,7 +390,7 @@ export const DigitalDocumentWallet: React.FC = () => {
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
       onClick={handleWalletClick}
-      className="relative w-full min-h-[480px] sm:min-h-[540px] lg:min-h-[600px] flex items-center justify-center select-none py-2 -mt-4 lg:-mt-8 overflow-visible cursor-pointer group"
+      className="relative w-full min-h-[300px] xs:min-h-[360px] sm:min-h-[460px] md:min-h-[520px] lg:min-h-[580px] flex items-center justify-center select-none py-2 mt-0 lg:-mt-6 overflow-visible cursor-pointer group"
       style={{ perspective: '1400px' }}
     >
       {/* 

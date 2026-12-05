@@ -16,7 +16,7 @@ export const Hero: React.FC<HeroProps> = ({ onOpenLogin }) => {
   return (
     <section 
       id="beranda" 
-      className="relative bg-forest text-white pt-20 pb-12 md:pt-24 md:pb-16 lg:pt-24 lg:pb-14 overflow-hidden hero-pattern"
+      className="relative bg-forest text-white pt-24 pb-12 sm:pt-28 md:pb-16 lg:pt-28 lg:pb-16 overflow-hidden hero-pattern"
     >
       {/* Decorative Glow Elements */}
       <div className="absolute top-1/4 -left-20 w-80 h-80 bg-lime/15 rounded-full blur-3xl pointer-events-none animate-pulse-slow"></div>
@@ -30,7 +30,7 @@ export const Hero: React.FC<HeroProps> = ({ onOpenLogin }) => {
             {/* Headline */}
             <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-[3.15rem] font-extrabold leading-[1.18] tracking-tight text-balance">
               Digitalisasi Administrasi Desa dalam{' '}
-              <span className="text-lime inline-block whitespace-nowrap">
+              <span className="text-lime inline-block sm:whitespace-nowrap">
                 Satu Sistem.
               </span>
             </h1>
@@ -62,7 +62,7 @@ export const Hero: React.FC<HeroProps> = ({ onOpenLogin }) => {
             </div>
 
             {/* Supporting Information Badges */}
-            <div className="pt-6 border-t border-white/10 grid grid-cols-1 sm:grid-cols-3 gap-4 text-left">
+            <div className="pt-6 border-t border-white/10 grid grid-cols-1 sm:grid-cols-3 gap-4 text-left max-w-md mx-auto sm:max-w-none">
               <div className="flex items-center gap-2.5">
                 <div className="w-8 h-8 rounded-lg bg-lime/15 text-lime flex items-center justify-center shrink-0">
                   <Database className="w-4 h-4" />
